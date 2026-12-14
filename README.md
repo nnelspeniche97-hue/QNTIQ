@@ -1,0 +1,2 @@
+# QNTIQ
+Alertas QNTIQ 
