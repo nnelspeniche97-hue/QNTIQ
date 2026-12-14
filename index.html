@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>QNTIQ</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#000;--sf:#071317;--ln:#12303a;--cy:#22d3e6;--sv:#c9cdd2;--dm:#7d949b;--up:#3ddc84;--dn:#ff5c5c;--gd:#f5c518;color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{background:var(--bg)}*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--sv);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input{font:inherit}button{cursor:pointer}
+.v{display:none;margin:0 auto;max-width:480px;min-height:100dvh}.v.on{display:flex;flex-direction:column}
+#sp{align-items:center;justify-content:space-between;padding:8px 16px 20px}
+#sp img{width:100%;height:auto;max-height:calc(100dvh - 110px);object-fit:contain;display:block}
+.cta{border:1px solid var(--cy);background:none;color:var(--cy);padding:13px 30px;border-radius:10px;font-weight:600;letter-spacing:.06em}
+#ap{padding:12px 16px 28px;gap:14px}
+.bar{display:flex;justify-content:space-between;align-items:center}
+.bk{background:none;border:0;color:var(--cy);font-weight:700;letter-spacing:.14em;padding:6px 0}
+.pr{color:var(--dm);font-weight:600}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#555;margin-right:8px}.dot.ok{background:var(--up)}
+.pn{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:14px}
+.ban{border-radius:12px;padding:12px 14px;font-weight:600;border:1px solid var(--gd);color:var(--gd);background:#161200}
+.hd{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.tag{padding:3px 12px;border-radius:6px;font-weight:700;color:#fff;letter-spacing:.06em}
+.rw{display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid var(--ln);font-variant-numeric:tabular-nums}
+.rw b{color:#fff;font-weight:600}.g{color:var(--gd)!important}
+h2{font-size:15px;margin:0 0 6px;color:#fff}.dm{color:var(--dm);font-size:12px}
+.hi div{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--ln);font-size:13px}
+input{width:100%;background:#000;border:1px solid var(--ln);color:#fff;border-radius:8px;padding:10px;margin:6px 0}
+</style>
+</head>
+<body>
+<main id="sp" class="v on"><img src="logo.png" alt="QNTIQ, the intelligence behind trading"><button class="cta" id="go">Entrar</button></main>
+<main id="ap" class="v">
+<div class="bar"><button class="bk" id="bk">QNTIQ</button><span class="pr"><span class="dot" id="dot"></span><span id="sy">BTCUSD · 45m</span></span></div>
+<div id="demo" class="dm" hidden>Datos de ejemplo. Pega tu tema de ntfy abajo para ver tus señales reales.</div>
+<div class="ban" id="ban" hidden></div>
+<div class="pn"><div class="hd"><span class="tag" id="sd">—</span><span class="dm" id="ag">Sin señal confirmada</span></div>
+<div class="rw"><span>Cerró en</span><b id="c">—</b></div>
+<div class="rw"><span>Stop loss</span><b class="g" id="sl">—</b></div>
+<div class="rw"><span>Take profit</span><b class="g" id="tp">—</b></div>
+<div class="rw"><span>Riesgo / beneficio</span><b id="rr">—</b></div></div>
+<div class="pn"><h2>Próxima entrada</h2><div class="rw" style="border:0"><b id="nx" style="font-size:22px">—</b></div><div class="dm">Nivel al cierre de la última señal. El nivel fijo de cada vela llega en el aviso.</div></div>
+<div class="pn hi"><h2>Historial</h2><div id="hs"></div></div>
+<details class="pn"><summary>Ajustes</summary><input id="tin" placeholder="Tema de ntfy" autocapitalize="off" autocomplete="off"><button class="cta" id="sv">Guardar</button></details>
+</main>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},K="qntiq_topic",E="qntiq_events",topic="",ev=[],es=null;
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+function num(s){return parseFloat(String(s).replace(/,/g,""))}
+function f(v){return v==null||isNaN(v)?"—":v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}
+function parse(m){var o={},p,x,t;m=String(m).trim();
+if(m.charAt(0)=="{"){try{var j=JSON.parse(m);o.side=j.lado;o.kind="conf";o.close=+j.precio;o.sym=(j.par||"")+" · "+(j.tf||"");return o}catch(e){}}
+p=m.split("|").map(function(s){return s.trim()});o.sym=(p[0]||"").replace("QNTIQ ","");t=p[1]||"";
+o.side=/BUY/.test(t)?"BUY":/SELL/.test(t)?"SELL":"";o.kind=/CONFIRMADO/.test(t)?"conf":/POSIBLE/.test(t)?"pre":/ACERCA/.test(t)?"near":"";
+p.slice(2).forEach(function(s){
+if(x=s.match(/^Entrada fija\s+([\d.,]+)/))o.entry=num(x[1]);
+else if(x=s.match(/^Cerr\S* en\s+([\d.,]+)/))o.close=num(x[1]);
+else if(x=s.match(/^SL\s+([\d.,]+)/))o.sl=num(x[1]);
+else if(x=s.match(/^TP\s+([\d.,]+)/))o.tp=num(x[1]);
+else if(x=s.match(/^Precio\s+([\d.,]+)/))o.price=num(x[1]);
+else if(x=s.match(/^Prox\. (BUY|SELL)\s*[<>]\s*([\d.,]+)/)){o.ns=x[1];o.next=num(x[2])}
+else if(x=s.match(/^confirma solo si cierra (arriba|abajo) de\s+([\d.,]+)/)){o.cd=x[1];o.cp=num(x[2])}});
+return o}
+function ago(t){var s=Date.now()/1000-t;return s<90?"hace instantes":s<5400?"hace "+Math.round(s/60)+" min":s<172800?"hace "+Math.round(s/3600)+" h":"hace "+Math.round(s/86400)+" d"}
+function demoEv(){var n=Date.now()/1000;return[
+{kind:"near",side:"BUY",time:n-600,price:47850,entry:47980.2,sl:47420,tp:48480.2},
+{kind:"conf",side:"SELL",time:n-10800,close:47705.81,sl:48120.5,tp:47205.81,ns:"BUY",next:47980.2,sym:"BTCUSD · 45m"}]}
+function col(s){return s=="BUY"?"var(--up)":"var(--dn)"}
+function render(){var list=topic?ev:demoEv(),last=list.filter(function(x){return x.kind=="conf"})[0],top=list[0],b=$("ban"),n=Date.now()/1000;
+$("demo").hidden=!!topic;
+if(top&&top.kind!="conf"&&(!last||top.time>last.time)&&n-top.time<3000){b.hidden=false;b.style.color=col(top.side);b.style.borderColor=col(top.side);
+b.textContent=(top.kind=="pre"?"POSIBLE "+top.side+" · entrada fija "+f(top.entry)+" · confirma solo si cierra "+(top.cd||"")+" de "+f(top.cp):"SE ACERCA "+top.side+" · precio "+f(top.price)+" · entrada fija "+f(top.entry))+" · SL "+f(top.sl)+" · TP "+f(top.tp)+" · "+ago(top.time)}else b.hidden=true;
+var sd=$("sd");
+if(last){sd.textContent=last.side;sd.style.background=col(last.side);$("ag").textContent=ago(last.time);$("c").textContent=f(last.close);$("sl").textContent=f(last.sl);$("tp").textContent=f(last.tp);
+var r=Math.abs(last.close-last.sl);$("rr").textContent=r?"1 : "+(Math.abs(last.tp-last.close)/r).toFixed(2):"—";
+$("nx").textContent=last.ns?(last.ns+(last.ns=="BUY"?" > ":" < ")+f(last.next)):"—";$("nx").style.color=last.ns?col(last.ns):"#fff"}
+else{sd.textContent="—";sd.style.background="#333";["c","sl","tp","rr","nx"].forEach(function(i){$(i).textContent="—"})}
+var h=$("hs");h.textContent="";
+if(!list.length){var e0=document.createElement("div");e0.textContent="Aún no hay avisos.";h.appendChild(e0)}
+list.slice(0,15).forEach(function(x){var d=document.createElement("div"),a=document.createElement("span"),c=document.createElement("b");
+a.textContent=(x.kind=="conf"?x.side+" confirmado":x.kind=="pre"?"Posible "+x.side:x.kind=="near"?"Se acerca "+x.side:"Aviso")+" · "+ago(x.time);
+c.textContent=f(x.close||x.entry||x.price);c.style.fontWeight=600;d.appendChild(a);d.appendChild(c);h.appendChild(d)})}
+function add(j){if(j.event!=="message")return;if(ev.some(function(x){return x.id===j.id}))return;
+var o=parse(j.message);o.id=j.id;o.time=j.time;ev.push(o);ev.sort(function(a,b){return b.time-a.time});ev=ev.slice(0,50);ls(E,JSON.stringify(ev));render()}
+function dot(on){$("dot").className="dot"+(on?" ok":"")}
+function connect(){if(es){es.close();es=null}dot(false);if(!topic)return;
+es=new EventSource("https://ntfy.sh/"+encodeURIComponent(topic)+"/sse?since=all");
+es.onopen=function(){dot(true)};es.onerror=function(){dot(false)};
+es.onmessage=function(e){try{add(JSON.parse(e.data))}catch(x){}}}
+topic=ls(K)||"";try{ev=JSON.parse(ls(E)||"[]")}catch(e){ev=[]}
+$("tin").value=topic;
+$("go").onclick=function(){$("sp").classList.remove("on");$("ap").classList.add("on");window.scrollTo(0,0)};
+$("bk").onclick=function(){$("ap").classList.remove("on");$("sp").classList.add("on")};
+$("sv").onclick=function(){topic=$("tin").value.trim();ls(K,topic);ev=[];ls(E,"[]");connect();render()};
+render();connect();setInterval(render,30000);
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+})();
+</script>
+</body>
+</html>
